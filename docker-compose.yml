@@ -1,0 +1,14 @@
+services:
+ mysql:
+  image: mysql:8.4
+  container_name: dog-journal-mysql
+  restart: unless-stopped
+  environment:
+   MYSQL_DATABASE: dog_photo_journal
+   MYSQL_USER: dogjournal
+   MYSQL_PASSWORD: dogjournal123
+   MYSQL_ROOT_PASSWORD: root12345
+  ports: ["3306:3306"]
+  volumes: [dog_journal_data:/var/lib/mysql]
+volumes:
+ dog_journal_data:
