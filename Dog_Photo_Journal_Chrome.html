@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#355b3d">
+<title>Dog Photo Journal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f0e5;color:#29382c;font-family:Georgia,serif}
+header{padding:28px 18px 24px;text-align:center;background:linear-gradient(135deg,#e5eadb,#f8ecd5);border-bottom:1px solid #d9d3c1}
+.paw{font-size:35px}h1{font-size:clamp(28px,7vw,42px);color:#31583a;margin:6px 0}.tag{font-style:italic;color:#71806b;margin:0}
+main{max-width:900px;margin:auto;padding:18px}.panel{background:#fffdf7;border:1px solid #e0d9c7;border-radius:18px;padding:18px;margin-bottom:20px;box-shadow:0 5px 20px #4b45200c}
+h2{color:#36583d;margin:0 0 15px;font-size:21px}label{display:block;font:600 13px Arial,sans-serif;color:#5e6a5b;margin:12px 0}
+input,textarea{width:100%;padding:12px;margin-top:6px;border:1px solid #d9d8ca;border-radius:10px;background:#fffefa;font:14px Arial,sans-serif;color:#26352a}
+textarea{resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:10px;padding:12px 16px;background:#3d6545;color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#eee9df;color:#655648}button:active{transform:scale(.98)}
+#status{font:12px Arial,sans-serif;color:#52744d;min-height:16px}
+.headline{display:flex;justify-content:space-between;align-items:center;gap:10px}.count{font:12px Arial,sans-serif;color:#778071}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:#fffdf7;border:1px solid #e2dccd;border-radius:14px;overflow:hidden}
+.card img{display:block;width:100%;height:220px;object-fit:cover;background:#e8e4d9}
+.info{padding:12px}.info h3{margin:0;color:#36583d;font-size:18px}.date{font:11px Arial,sans-serif;color:#818678;margin-top:4px}.caption{font:14px/1.45 Arial,sans-serif;white-space:pre-wrap;color:#515b50}
+.actions{display:flex;gap:8px;margin-top:10px}.actions button{font-size:12px;padding:9px 11px}
+.empty{text-align:center;padding:35px 12px;border:1px dashed #c9cbb9;border-radius:14px;color:#73806d}.empty b{display:block;font-size:18px;margin:8px}
+footer{text-align:center;padding:15px;color:#8a8b78;font-style:italic}
+@media(max-width:520px){.row{grid-template-columns:1fr}.panel{padding:15px}main{padding:12px}.grid{grid-template-columns:1fr 1fr;gap:9px}.card img{height:150px}.info{padding:9px}.info h3{font-size:15px}.caption{font-size:12px}.actions{flex-wrap:wrap}.actions button{padding:8px}}
+</style>
+</head>
+<body>
+<header><div class="paw">🐾</div><h1>Dog Photo Journal</h1><p class="tag">Every wag has a story.</p></header>
+<main>
+<section class="panel">
+<h2>📸 Add a new memory</h2>
+<form id="form">
+<div class="row">
+<label>Dog's name<input id="name" maxlength="40" placeholder="e.g. Bruno" required></label>
+<label>Date<input id="date" type="date" required></label>
+</div>
+<label>Choose a photo<input id="photo" type="file" accept="image/*" required></label>
+<label>Your memory<textarea id="caption" rows="3" maxlength="400" placeholder="A funny moment, first walk, birthday..."></textarea></label>
+<button type="submit">＋ Save memory</button>
+<p id="status" role="status"></p>
+</form>
+</section>
+<section>
+<div class="headline"><h2>📖 My dog memories</h2><span class="count" id="count">0 memories</span></div>
+<div id="gallery" class="grid"><div class="empty"><span style="font-size:32px">🐶</span><b>Your story starts here</b>Add your first dog photo above.</div></div>
+</section>
+</main>
+<footer>Made with ♥ for your best friend</footer>
+<script>
+const DB='dog-photo-journal-web-v1', STORE='memories';let db;
+const $=id=>document.getElementById(id);
+$('date').value=new Date().toISOString().slice(0,10);
+function openDB(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function all(){return new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>ok(r.result.sort((a,b)=>b.created-a.created));r.onerror=()=>no(r.error)})}
+function add(x){return new Promise((ok,no)=>{let r=db.transaction(STORE,'readwrite').objectStore(STORE).add(x);r.onsuccess=()=>ok();r.onerror=()=>no(r.error)})}
+function remove(id){return new Promise((ok,no)=>{let r=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=()=>ok();r.onerror=()=>no(r.error)})}
+async function render(){let items=await all();$('count').textContent=items.length+' '+(items.length===1?'memory':'memories');let g=$('gallery');g.replaceChildren();if(!items.length){let e=document.createElement('div');e.className='empty';e.innerHTML='<span style="font-size:32px">🐶</span><b>Your story starts here</b>Add your first dog photo above.';g.append(e);return}
+for(let x of items){let c=document.createElement('article');c.className='card';let im=document.createElement('img');im.src=x.photo;im.alt='Photo of '+x.name;let info=document.createElement('div');info.className='info';let h=document.createElement('h3');h.textContent='🐾 '+x.name;let d=document.createElement('div');d.className='date';d.textContent=x.date;info.append(h,d);if(x.caption){let p=document.createElement('p');p.className='caption';p.textContent=x.caption;info.append(p)}let a=document.createElement('div');a.className='actions';let dl=document.createElement('button');dl.textContent='Download';dl.onclick=()=>{let link=document.createElement('a');link.href=x.photo;link.download=x.name+'-'+x.date+'.jpg';link.click()};let del=document.createElement('button');del.className='secondary';del.textContent='Delete';del.onclick=async()=>{if(confirm('Delete this memory?')){await remove(x.id);render()}};a.append(dl,del);info.append(a);c.append(im,info);g.append(c)}}
+async function makePhotoSmaller(file){
+  // Resize large phone photos and convert them to JPEG before storing.
+  const bitmap = await createImageBitmap(file);
+  const maxSide = 1600;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+}
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=$('photo').files[0];
+  if(!f)return;
+  if(!f.type.startsWith('image/')){$('status').textContent='Choose an image file.';return}
+  if(f.size>30*1024*1024){$('status').textContent='This photo is over 30 MB. Choose a smaller original.';return}
+  $('status').textContent='Optimizing photo and saving…';
+  try{
+    const compressed = await makePhotoSmaller(f);
+    if(!compressed) throw new Error('Image compression failed');
+    const reader = new FileReader();
+    reader.onload = async()=>{
+      try{
+        await add({name:$('name').value.trim(),date:$('date').value,caption:$('caption').value.trim(),photo:reader.result,created:Date.now()});
+        $('form').reset();
+        $('date').value=new Date().toISOString().slice(0,10);
+        $('status').textContent='Memory saved! Photo optimized automatically. 🐾';
+        await render();
+      }catch(err){$('status').textContent='Could not save this photo. Try another image.'}
+    };
+    reader.onerror=()=>{$('status').textContent='Could not read this photo.'};
+    reader.readAsDataURL(compressed);
+  }catch(err){$('status').textContent='Could not process this image. Try another photo.'}
+});
+(async()=>{try{db=await openDB();await render()}catch(e){$('status').textContent='Your browser storage is unavailable.'}})();
+</script>
+</body></html>
